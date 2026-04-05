@@ -1,54 +1,235 @@
-# EngineeringTeamFullstackAgent Crew
+# Engineering Team Fullstack Agent
 
-Welcome to the EngineeringTeamFullstackAgent Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+This project is a CrewAI-based multi-agent workflow that turns a plain-English feature request into a small, working Python deliverable set:
 
-## Installation
+- a backend module
+- a design document
+- a simple Gradio frontend
+- a test module
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+The current default scenario generates an account management system for a trading simulation platform. The crew takes a requirements block from the main entry point, passes it through a sequence of specialized agents, and writes the results into the `output/` directory.
 
-First, if you haven't already, install uv:
+## What This Project Does
+
+The workflow is intentionally simple and sequential.
+
+1. The engineering lead writes the implementation design.
+2. The backend engineer turns that design into a Python module.
+3. The frontend engineer creates a small Gradio app for the generated backend.
+4. The test engineer writes tests against the generated module.
+
+With the current defaults in `main.py`, the crew produces these artifacts:
+
+- `output/accounts.py_design.md`
+- `output/accounts.py`
+- `output/app.py`
+- `output/test_accounts.py`
+
+## Architecture
+
+```mermaid
+flowchart LR
+	A[Requirements in main.py] --> B[EngineeringTeam Crew]
+	B --> C[Engineering Lead]
+	C --> D[Design Document]
+	D --> E[Backend Engineer]
+	E --> F[Python Backend Module]
+	F --> G[Frontend Engineer]
+	F --> H[Test Engineer]
+	G --> I[Gradio Demo App]
+	H --> J[Unit Tests]
+```
+
+The crew is defined in `src/engineering_team_fullstack_agent/crew.py` and uses `Process.sequential`, so each task runs in order and later tasks consume earlier outputs.
+
+## Execution Flow
+
+```mermaid
+sequenceDiagram
+	participant User
+	participant Main as main.py
+	participant Crew as CrewAI Crew
+	participant Lead as engineering_lead
+	participant Backend as backend_engineer
+	participant Frontend as frontend_engineer
+	participant Test as test_engineer
+
+	User->>Main: Run project
+	Main->>Crew: kickoff(inputs)
+	Crew->>Lead: design_task
+	Lead-->>Crew: accounts.py_design.md
+	Crew->>Backend: code_task + design context
+	Backend-->>Crew: accounts.py
+	Crew->>Frontend: frontend_task + code context
+	Frontend-->>Crew: app.py
+	Crew->>Test: test_task + code context
+	Test-->>Crew: test_accounts.py
+```
+
+## Repository Layout
+
+```text
+engineering_team_fullstack_agent/
+|-- knowledge/                     Supplemental project knowledge
+|-- output/                        Generated artifacts from crew runs
+|-- src/engineering_team_fullstack_agent/
+|   |-- config/agents.yaml         Agent definitions and prompts
+|   |-- config/tasks.yaml          Task definitions, context, and output files
+|   |-- crew.py                    Crew orchestration and agent construction
+|   `-- main.py                    Entry point and runtime inputs
+|-- tests/                         Reserved for project-level tests
+|-- .env                           API keys and local configuration
+|-- pyproject.toml                 Dependencies and CrewAI project metadata
+`-- README.md
+```
+
+## Agents And Responsibilities
+
+### Engineering Lead
+
+Reads the high-level business requirements and produces a design-oriented markdown specification. This becomes the contract for the implementation step.
+
+### Backend Engineer
+
+Implements the backend module in a single Python file. In the current setup, the expected target is `accounts.py` and the main class name is `Account`.
+
+### Frontend Engineer
+
+Builds a minimal Gradio interface in `app.py` that demonstrates the generated backend module.
+
+### Test Engineer
+
+Writes a Python test module for the generated backend implementation.
+
+## Task Pipeline
+
+```mermaid
+graph TD
+	T1[design_task] --> T2[code_task]
+	T2 --> T3[frontend_task]
+	T2 --> T4[test_task]
+```
+
+The task dependency model comes from `src/engineering_team_fullstack_agent/config/tasks.yaml`:
+
+- `design_task` writes the design markdown.
+- `code_task` consumes the design and writes the backend module.
+- `frontend_task` consumes the backend output and writes the Gradio app.
+- `test_task` consumes the backend output and writes the test file.
+
+## Prerequisites
+
+- Python `>=3.10,<3.14`
+- [uv](https://docs.astral.sh/uv/)
+- An Anthropic API key because the configured agents use `anthropic/claude-sonnet-4-6`
+- Optional: Docker, if you want CrewAI code execution enabled for the backend and test agents
+
+## Setup
+
+Install `uv` if needed:
 
 ```bash
 pip install uv
 ```
 
-Next, navigate to your project directory and install the dependencies:
-
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
-### Customizing
-
-**Add your `OPENAI_API_KEY` into the `.env` file**
-
-- Modify `src/engineering_team_fullstack_agent/config/agents.yaml` to define your agents
-- Modify `src/engineering_team_fullstack_agent/config/tasks.yaml` to define your tasks
-- Modify `src/engineering_team_fullstack_agent/crew.py` to add your own logic, tools and specific args
-- Modify `src/engineering_team_fullstack_agent/main.py` to add custom inputs for your agents and tasks
-
-## Running the Project
-
-To kickstart your crew of AI agents and begin task execution, run this from the root folder of your project:
+Install project dependencies from the project root:
 
 ```bash
-$ crewai run
+uv sync
 ```
 
-This command initializes the engineering_team_fullstack_agent Crew, assembling the agents and assigning them tasks as defined in your configuration.
+Create a `.env` file and provide your Anthropic key:
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+```env
+ANTHROPIC_API_KEY=your_key_here
+```
 
-## Understanding Your Crew
+## Run The Crew
 
-The engineering_team_fullstack_agent Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+From the project root, run:
 
-## Support
+```bash
+uv run crewai run
+```
 
-For support, questions, or feedback regarding the EngineeringTeamFullstackAgent Crew or crewAI.
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
+You can also use the package entry point:
 
-Let's create wonders together with the power and simplicity of crewAI.
+```bash
+uv run engineering_team_fullstack_agent
+```
+
+On execution, the script in `src/engineering_team_fullstack_agent/main.py` creates the `output/` directory if needed, defines the default requirements payload, and starts the crew.
+
+## Generated Outputs
+
+After a successful run, check the `output/` directory.
+
+| File | Purpose |
+| --- | --- |
+| `output/accounts.py_design.md` | Design and method-level breakdown created by the engineering lead |
+| `output/accounts.py` | Generated backend implementation |
+| `output/app.py` | Simple Gradio interface for demonstration |
+| `output/test_accounts.py` | Generated tests for the backend module |
+
+## Customization
+
+There are three main places to customize behavior.
+
+### 1. Change The Product Requirements
+
+Edit `src/engineering_team_fullstack_agent/main.py` to change:
+
+- `requirements`
+- `module_name`
+- `class_name`
+
+This is the fastest way to repurpose the crew for a different backend problem.
+
+### 2. Change Agent Behavior
+
+Edit `src/engineering_team_fullstack_agent/config/agents.yaml` to adjust:
+
+- role definitions
+- goals
+- backstories
+- model selection
+
+### 3. Change Task Outputs And Flow
+
+Edit `src/engineering_team_fullstack_agent/config/tasks.yaml` to adjust:
+
+- task instructions
+- expected outputs
+- task dependencies
+- output file locations
+
+## Runtime Notes
+
+The crew includes a Docker-aware helper in `crew.py`. If Docker is available on the machine, code execution is enabled for the backend and test agents in safe mode. If Docker is not installed, the crew still runs, but without those code-execution settings.
+
+This design avoids hard-failing on machines that do not have Docker configured.
+
+## Typical Use Cases
+
+- bootstrap a prototype backend from a product brief
+- generate a design-first implementation workflow
+- create a quick demo UI around generated backend code
+- produce companion tests for AI-generated code
+
+## Troubleshooting
+
+### Missing API Key
+
+If the run fails before agents start, verify that `.env` contains a valid `ANTHROPIC_API_KEY`.
+
+### Docker Not Installed
+
+Docker is optional in this repository. The crew disables code execution settings automatically when Docker is unavailable.
+
+### Running From The Wrong Folder
+
+Run commands from the project root, which is the directory containing `pyproject.toml`. Running from the parent workspace can cause tool resolution problems.
+
+## Summary
+
+This repository is a focused example of an engineering handoff pipeline implemented with CrewAI. It starts with business requirements, passes them through role-specific agents, and produces code, UI, tests, and design artifacts in a single run.
